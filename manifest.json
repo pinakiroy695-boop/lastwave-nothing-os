@@ -1,0 +1,56 @@
+{
+  "id": "nothing-os",
+  "name": "Nothing OS Edition",
+  "type": "theme",
+  "version": "1.1.1",
+  "apiVersion": 1,
+  "minAppVersion": "3.0.0",
+  "author": {
+    "name": "pinakiroy695-boop",
+    "github": "pinakiroy695-boop"
+  },
+  "description": "Monochrome Nothing OS system for LastWave: oversized uppercase display titles, a dot-matrix grid and column guides across every screen, concentric rings behind the hero and Now Playing, a console-style dock with dot-matrix time readouts, red signal marks on the rail, section rules and the play disc, monospace metadata and a thin-line icon pack.",
+  "tags": [
+    "monochrome",
+    "minimal",
+    "dot-matrix",
+    "geometric",
+    "dark",
+    "red",
+    "icon-pack",
+    "nothing"
+  ],
+  "previews": [
+    "previews/home.png",
+    "previews/now-playing.png",
+    "previews/stats.png"
+  ],
+  "swatch": [
+    "#050505",
+    "#151515",
+    "#E52B35"
+  ],
+  "variants": [
+    {
+      "id": "carbon",
+      "name": "Carbon (Red)",
+      "swatch": [
+        "#050505",
+        "#151515",
+        "#E52B35"
+      ]
+    },
+    {
+      "id": "ash",
+      "name": "Ash (Monochrome)",
+      "swatch": [
+        "#050505",
+        "#252525",
+        "#F4F4F4"
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-23",
+  "entry": "theme.css",
+  "script": "theme.js"
+}

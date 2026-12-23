@@ -1,0 +1,2399 @@
+@import url("https://fonts.googleapis.com/css2?family=Doto:wght@600;700;800&display=swap");
+
+/* ============================================================================
+   NOTHING OS EDITION — a LastWave Desktop theme (apiVersion 1)
+   ----------------------------------------------------------------------------
+   Design brief in one line: a monochrome operating system for your music —
+   near-black plates, a dot-matrix grid that never stops, concentric rings for
+   depth, geometric display type against monospace metadata, and one red dot
+   that means "live".
+
+   Rules this file follows deliberately:
+     · CSS-first. No region is replaced (player bar, title bar, Now Playing,
+       side rail), so seeking, volume, window dragging, rail navigation and
+       synced lyrics stay native.
+     · Only documented `data-lw` hooks and documented `<html>` attributes are
+       primary targets. `.dock-*`, `.rail*`, `.now-*`, `.lw-*`, `.settings-tile`
+       and `.library-page` are undocumented internals; they always sit inside a
+       documented hook, so a rename cannot hit the whole window.
+     · Palette is fixed: #050505 #0B0B0B #151515 #252525 #F4F4F4 #858585 #555555
+       plus #E52B35. Translucent values are mixes of those inks, not new hues.
+     · Album artwork keeps its own colours. Nothing tints it.
+     · Effects are layered gradients and masks, all of them switched off in
+       Performance Mode and under reduced motion.
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. Tokens
+   ------------------------------------------------------------------------ */
+
+:root {
+  color-scheme: dark;
+
+  /* Material */
+  --nos-void: #050505;
+  --nos-bg: #0b0b0b;
+  --nos-surface: #151515;
+  --nos-raised: #252525;
+  --nos-ink: #f4f4f4;
+  --nos-ink-2: #858585;
+  --nos-ink-3: #555555;
+  --nos-accent: #e52b35;
+
+  /* Lines — every border in this theme is one of these three. */
+  --nos-hair: rgba(244, 244, 244, 0.08);
+  --nos-hair-2: rgba(244, 244, 244, 0.16);
+  --nos-hair-3: rgba(244, 244, 244, 0.28);
+
+  /* The grid. One pitch for dots, one for the ring field. */
+  --nos-dot: rgba(244, 244, 244, 0.075);
+  --nos-dot-soft: rgba(244, 244, 244, 0.04);
+  --nos-pitch: 22px;
+  --nos-dot-pitch: 2.5px;
+
+  /* Type. Display & UI stacks lean on geometric sans faces that ship with the
+     OS, while the home greeting uses the Doto dot-matrix face (with a CSS
+     dot-matrix fill fallback when offline). Numerals never come from display. */
+  --nos-dot-font: "Doto", "DotGothic16", "Space Grotesk", "Poppins", "DM Sans",
+    "Inter", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --nos-display: "Space Grotesk", "Poppins", "DM Sans", "Inter", "Segoe UI Variable Display",
+    "Segoe UI", system-ui, sans-serif;
+  --nos-sans: "Inter", "Space Grotesk", "Segoe UI Variable Text", "Segoe UI",
+    system-ui, sans-serif;
+  --nos-mono: "JetBrains Mono", "IBM Plex Mono", "Cascadia Mono", "Consolas",
+    "SFMono-Regular", monospace;
+
+  /* Motion: short, linear-ish, no bounce. A switch, not a toy. */
+  --nos-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --nos-fast: 130ms;
+  --nos-med: 200ms;
+
+  /* Layout */
+  --nos-gutter: clamp(20px, 2.6vw, 44px);
+  --nos-stage-top: clamp(20px, 2.4vw, 40px);
+  --nos-stage-bottom: 28px;
+
+  /* ---- App tokens ---- */
+  --lw-bg: var(--nos-bg);
+  --lw-bg-base: var(--nos-bg);
+  --lw-bg-deep: var(--nos-void);
+  --lw-surface: var(--nos-surface);
+  --lw-surface-raised: var(--nos-raised);
+  --lw-bg-elevated: var(--nos-raised);
+  --lw-surface-overlay: #1c1c1c;
+  --lw-surface-hover: #1b1b1b;
+
+  --lw-panel-translucent: #0b0b0b;
+  --lw-dock-translucent: #0b0b0b;
+  --lw-rail-translucent: #050505;
+
+  --lw-outline: var(--nos-hair-2);
+  --lw-outline-soft: var(--nos-hair);
+  --lw-outline-subtle: var(--nos-hair);
+  --lw-divider: var(--nos-hair);
+  --lw-dock-edge: var(--nos-hair);
+
+  --lw-text-primary: var(--nos-ink);
+  --lw-text-secondary: var(--nos-ink-2);
+  --lw-text-tertiary: var(--nos-ink-3);
+
+  --lw-accent: var(--nos-accent);
+  --lw-on-accent: #050505;
+  --lw-accent-subtle: rgba(229, 43, 53, 0.16);
+  --lw-accent-ink: #f4f4f4;
+  --lw-focus-ring: var(--nos-accent);
+
+  --lw-wash-hover: rgba(244, 244, 244, 0.055);
+  --lw-wash-pressed: rgba(244, 244, 244, 0.1);
+  --lw-success: #f4f4f4;
+  --lw-warn: #f4f4f4;
+  --lw-warning: #f4f4f4;
+  --lw-danger: var(--nos-accent);
+  --lw-scrollbar-thumb: #252525;
+  --lw-lyric-ink: var(--nos-ink);
+
+  --lw-shadow-lift: 0 1px 0 rgba(0, 0, 0, 0.7);
+  --lw-shadow-artwork: 0 0 0 1px rgba(244, 244, 244, 0.1);
+  --lw-shadow-panel: 0 18px 40px -28px rgba(0, 0, 0, 0.9);
+  --lw-shadow-flyout: 0 24px 48px -30px rgba(0, 0, 0, 1);
+  --lw-shadow-modal: 0 30px 70px -32px rgba(0, 0, 0, 1);
+  --lw-shadow-transport: none;
+
+  --lw-font-family: var(--nos-sans);
+  --lw-font-display: var(--nos-display);
+  --lw-ui-scale: 1;
+
+  --lw-dock-h: 84px;
+  --lw-titlebar-h: 46px;
+  --lw-track-row-h: 52px;
+  --lw-track-art: 44px;
+  --lw-rail-collapsed: 68px;
+  --lw-rail-expanded: 232px;
+  --lw-context-panel-w: 340px;
+}
+
+/* ---------------------------------------------------------------------------
+   2. Variants — accent swaps only; the material never changes.
+   ------------------------------------------------------------------------ */
+
+:root[data-lw-theme-variant="ash"] {
+  --nos-accent: #f4f4f4;
+  --lw-accent: #f4f4f4;
+  --lw-accent-subtle: rgba(244, 244, 244, 0.14);
+  --lw-on-accent: #050505;
+  --lw-focus-ring: #f4f4f4;
+  --lw-danger: #f4f4f4;
+  --lw-scrollbar-thumb: #555555;
+}
+
+/* ---------------------------------------------------------------------------
+   3. Base surface
+   ------------------------------------------------------------------------ */
+
+html,
+body {
+  background-color: var(--nos-void) !important;
+  font-family: var(--nos-sans) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  color: var(--nos-ink);
+}
+
+::selection {
+  background: var(--nos-accent) !important;
+  color: var(--nos-void) !important;
+}
+
+/* The signature backdrop: a dot grid at 22px, two ring fields bleeding in from
+   the corners, and one cold vertical wash so the top of the window reads as
+   lit. Everything is a gradient on one element, so it never intercepts a
+   click. */
+[data-lw="app-shell"] {
+  box-shadow: inset 0 0 0 1px rgba(244, 244, 244, 0.07) !important;
+  background-color: var(--nos-void) !important;
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--nos-dot) 1px, transparent 1.15px),
+    repeating-radial-gradient(
+      circle at 92% -14%,
+      transparent 0 74px,
+      rgba(244, 244, 244, 0.05) 74px 75px
+    ),
+    repeating-radial-gradient(
+      circle at 4% 116%,
+      transparent 0 94px,
+      rgba(244, 244, 244, 0.035) 94px 95px
+    ),
+    radial-gradient(120% 70% at 50% -10%, rgba(244, 244, 244, 0.045), transparent 62%),
+    linear-gradient(180deg, #070707 0%, #050505 62%, #030303 100%) !important;
+  background-size: 22px 22px, 100% 100%, 100% 100%, 100% 100%, 100% 100% !important;
+  background-attachment: local, local, local, local, local !important;
+}
+
+[data-lw="main-stage"],
+[data-lw="custom-app-view"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* A hairline under the whole window top edge ties the chrome together. */
+[data-lw="app-shell"]::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: var(--nos-hair-2);
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* ---------------------------------------------------------------------------
+   4. Type system
+   ------------------------------------------------------------------------ */
+
+[data-lw="hero-header"] h1,
+[data-lw="hero-header"] h2,
+[data-lw="now-playing"] h1,
+[data-lw="now-playing"] h2,
+[data-lw="home-page"] h1,
+[data-lw="settings-page"] h1,
+[data-lw="stats-page"] h1,
+[data-lw="plugin-store-header"] h1,
+[data-lw="plugin-detail-view"] h1 {
+  font-family: var(--nos-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.022em !important;
+  text-transform: none !important;
+  color: var(--nos-ink) !important;
+  text-wrap: balance;
+}
+
+/* Section headings across shelves and pages: small caps, wide tracking, a rule
+   underneath. Uppercase is what makes a monochrome layout read as a system. */
+[data-lw="home-page"] h2,
+[data-lw="home-page"] h3,
+[data-lw="shelf"] h2,
+[data-lw="shelf"] h3,
+[data-lw="track-table"] h2,
+[data-lw="settings-page"] h2,
+[data-lw="settings-page"] h3 {
+  font-family: var(--nos-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.15em !important;
+  text-transform: uppercase !important;
+  color: var(--nos-ink-2) !important;
+}
+
+/* Every section heading carries one red square. It is the only mark that
+   repeats through the page, so it reads as a system, not decoration. */
+[data-lw="shelf"] h2::before,
+[data-lw="home-page"] h2::before {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-right: 9px;
+  vertical-align: 2px;
+  background: var(--lw-accent);
+}
+
+/* Metadata everywhere: monospace, uppercase, tracked. */
+[data-lw="track-row"] .track-meta,
+[data-lw="track-row"] .track-album,
+[data-lw="track-row"] [data-lw="track-album"],
+[data-lw="player-bar"] .dock-artist,
+[data-lw="now-playing"] .now-label,
+[data-lw="stats-page"] [data-lw="stats-rank"] small,
+[data-lw="plugin-store-card"] .plugin-meta {
+  font-family: var(--nos-mono) !important;
+  font-size: 10px !important;
+  letter-spacing: 0.11em !important;
+  text-transform: uppercase !important;
+  color: var(--nos-ink-2) !important;
+}
+
+/* Small monospace labels in the chrome. */
+[data-lw="sidebar"] .rail-group-label,
+[data-lw="sidebar"] .rail-heading,
+[data-lw="settings-page"] label,
+[data-lw="settings-page"] .setting-label {
+  font-family: var(--nos-mono) !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.2em !important;
+  text-transform: uppercase !important;
+  color: var(--nos-ink-3) !important;
+}
+
+/* Dot-matrix numerals. The fill is a 1px dot lattice masked by the glyphs, so
+   the readout is made of the same dots as the background. Colour is explicit
+   because `background-clip: text` needs a visible paint after `color` clears. */
+[data-lw="player-bar"] .dock-time,
+[data-lw="player-bar"] .dock-time-dur,
+[data-lw="stats-page"] [data-lw="stats-tile-value"],
+[data-lw="stats-page"] .stats-card .stat-value,
+[data-lw="stats-page"] [data-lw="stats-genre"] .genre-value {
+  background-image: radial-gradient(
+    circle at center,
+    rgba(244, 244, 244, 0.98) 0.95px,
+    transparent 1.05px
+  ) !important;
+  background-size: var(--nos-dot-pitch) var(--nos-dot-pitch) !important;
+  background-position: 0 0 !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+  font-family: var(--nos-mono) !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.04em !important;
+  text-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   5. Title bar
+   ------------------------------------------------------------------------ */
+
+[data-lw="title-bar"] {
+  background-color: var(--nos-void) !important;
+  background-image: radial-gradient(circle at 1px 1px, var(--nos-dot-soft) 1px, transparent 1.15px) !important;
+  background-size: 14px 14px !important;
+  border-bottom: 1px solid var(--nos-hair) !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  color: var(--nos-ink-2) !important;
+}
+
+[data-lw="title-bar"] button,
+[data-lw="title-bar"] .bar-btn {
+  border-radius: 2px !important;
+  color: var(--nos-ink-2) !important;
+  background: transparent !important;
+  transition: color var(--nos-fast) var(--nos-ease),
+    background-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="title-bar"] button:hover,
+[data-lw="title-bar"] .bar-btn:hover:not(:disabled) {
+  background: var(--nos-surface) !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="title-bar"] button:focus-visible,
+[data-lw="title-bar"] .bar-btn:focus-visible {
+  outline: 1px solid var(--nos-accent) !important;
+  outline-offset: 1px;
+}
+
+[data-lw="title-search"],
+[data-lw="title-bar"] .title-search {
+  border-radius: 999px !important;
+}
+
+[data-lw="title-bar"] input,
+[data-lw="title-search"] input,
+.title-search-input {
+  border-radius: 999px !important;
+  background: var(--nos-bg) !important;
+  border: 1px solid var(--nos-hair) !important;
+  box-shadow: none !important;
+  color: var(--nos-ink) !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.06em !important;
+  transition: border-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="title-bar"] input:focus,
+[data-lw="title-search"] input:focus,
+.title-search-input:focus {
+  border-color: var(--nos-hair-3) !important;
+  box-shadow: 0 0 0 1px rgba(244, 244, 244, 0.06) !important;
+  outline: none !important;
+}
+
+[data-lw="title-bar"] input::placeholder,
+.title-search-input::placeholder {
+  color: var(--nos-ink-3) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.14em !important;
+}
+
+/* ---------------------------------------------------------------------------
+   6. Sidebar
+   ------------------------------------------------------------------------ */
+
+[data-lw="sidebar"] {
+  background-color: var(--nos-void) !important;
+  background-image: radial-gradient(circle at 1px 1px, var(--nos-dot-soft) 1px, transparent 1.15px) !important;
+  background-size: 14px 14px !important;
+  border-right: 1px solid var(--nos-hair) !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+[data-lw="sidebar-item"],
+[data-lw="sidebar"] .rail-item {
+  position: relative;
+  border-radius: 2px !important;
+  background: transparent !important;
+  color: var(--nos-ink-2) !important;
+  font-family: var(--nos-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  transition: color var(--nos-fast) var(--nos-ease),
+    background-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="sidebar-item"] svg,
+[data-lw="sidebar"] .rail-item svg {
+  color: var(--nos-ink-2) !important;
+  stroke-width: 1.5 !important;
+  transition: color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="sidebar-item"]:hover,
+[data-lw="sidebar"] .rail-item:hover {
+  background: var(--nos-surface) !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="sidebar-item"]:hover svg,
+[data-lw="sidebar"] .rail-item:hover svg {
+  color: var(--nos-ink) !important;
+}
+
+/* Active item: ink label, a filled red dot, and a hairline rail. The dot is
+   the only red in the rail — that is the whole point of the accent. */
+[data-lw="sidebar-item"][data-active="true"],
+[data-lw="sidebar"] .rail-item[data-active="true"] {
+  background: var(--nos-surface) !important;
+  color: var(--nos-ink) !important;
+  box-shadow: inset 0 0 0 1px var(--nos-hair) !important;
+}
+
+[data-lw="sidebar-item"][data-active="true"]::before,
+[data-lw="sidebar"] .rail-item[data-active="true"]::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: var(--lw-accent);
+}
+
+[data-lw="sidebar-item"][data-active="true"] svg,
+[data-lw="sidebar"] .rail-item[data-active="true"] svg,
+[data-lw="sidebar"] .rail-item[data-active="true"] .rail-icon {
+  color: var(--nos-ink) !important;
+  stroke-width: 1.8 !important;
+}
+
+[data-lw="sidebar-item"]:focus-visible,
+[data-lw="sidebar"] .rail-item:focus-visible {
+  outline: 1px solid var(--lw-focus-ring) !important;
+  outline-offset: -1px;
+}
+
+[data-lw="sidebar"] .rail-group + .rail-group,
+[data-lw="sidebar"] .rail-bottom-sep {
+  border-top: 1px solid var(--nos-hair) !important;
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+}
+
+/* The rail's own collapsed/expanded affordance. */
+[data-lw="sidebar"] .rail-toggle {
+  color: var(--nos-ink-3) !important;
+  border-radius: 2px !important;
+}
+
+[data-lw="sidebar"] .rail-toggle:hover {
+  color: var(--nos-ink) !important;
+  background: var(--nos-surface) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   7. Home, hero and shelves
+   ------------------------------------------------------------------------ */
+
+[data-lw="home-page"] {
+  padding: var(--nos-stage-top) var(--nos-gutter) var(--nos-stage-bottom) !important;
+}
+
+[data-lw="home-page"] > header:not([data-lw="hero-header"]) {
+  background: none !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--nos-hair) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-bottom: 14px !important;
+  margin-bottom: 22px !important;
+}
+
+[data-lw="hero-header"] {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 3px !important;
+  background-color: #070707 !important;
+  background-image:
+    repeating-radial-gradient(
+      circle at 88% 46%,
+      transparent 0 29px,
+      rgba(244, 244, 244, 0.16) 29px 30px,
+      transparent 30px 32px
+    ),
+    repeating-radial-gradient(
+      circle at 4% 118%,
+      transparent 0 43px,
+      rgba(244, 244, 244, 0.09) 43px 44px
+    ),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.055) 1px, transparent 1.15px),
+    linear-gradient(100deg, rgba(244, 244, 244, 0.04) 0%, transparent 46%) !important;
+  background-size: auto, auto, 12px 12px, 100% 100% !important;
+  box-shadow: none !important;
+  padding: clamp(22px, 2.6vw, 40px) !important;
+  margin-bottom: 26px !important;
+}
+
+
+
+[data-lw="hero-header"] .hero-copy {
+  max-width: 640px !important;
+}
+
+[data-lw="hero-header"] .hero-art,
+[data-lw="hero-header"] [data-lw="artwork"] {
+  border-radius: 2px !important;
+  box-shadow: 0 0 0 1px var(--nos-hair-2) !important;
+}
+
+[data-lw="hero-header"] .hero-actions {
+  gap: 10px !important;
+}
+
+/* Buttons: one filled, one outlined. Shape is a 2px rectangle everywhere. */
+[data-lw="hero-header"] button,
+[data-lw="home-page"] button,
+[data-lw="settings-page"] button,
+[data-lw="stats-page"] button {
+  border-radius: 2px !important;
+  font-family: var(--nos-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  transition: background-color var(--nos-fast) var(--nos-ease),
+    color var(--nos-fast) var(--nos-ease),
+    border-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="hero-header"] button:focus-visible,
+[data-lw="home-page"] button:focus-visible {
+  outline: 1px solid var(--lw-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+/* Shelf: a ruled heading, cards with a hairline and no drop shadow. */
+[data-lw="shelf"] {
+  margin-bottom: 30px !important;
+}
+
+/* The shelf heading is sticky in this app. It needs an opaque plate, or the
+   cards scroll visibly behind its text. */
+[data-lw="shelf"] > header,
+[data-lw="shelf"] > .shelf-head {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background-color: var(--nos-void) !important;
+  border-bottom: 1px solid var(--nos-hair) !important;
+  padding: 6px 0 9px !important;
+  margin-bottom: 14px !important;
+}
+
+[data-lw="shelf"] > header a,
+[data-lw="shelf"] > header button {
+  font-family: var(--nos-mono) !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.18em !important;
+  text-transform: uppercase !important;
+  color: var(--nos-ink-3) !important;
+}
+
+[data-lw="shelf"] > header a:hover,
+[data-lw="shelf"] > header button:hover {
+  color: var(--nos-ink) !important;
+}
+
+/* Every button on a page is a 2px rectangle. The dock keeps its own circles,
+   so the control surface reads as the only round thing on the screen. */
+[data-lw="main-stage"] button,
+[data-lw="main-stage"] a[role="button"],
+[data-lw="main-stage"] input,
+[data-lw="main-stage"] .lw-text-field {
+  border-radius: 2px !important;
+}
+
+[data-lw="main-stage"] button:focus-visible {
+  outline: 1px solid var(--lw-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   8. Artwork, cards, lists, rows
+   ------------------------------------------------------------------------ */
+
+[data-lw="artwork"] {
+  border-radius: 2px !important;
+  background-color: var(--nos-surface) !important;
+  box-shadow: 0 0 0 1px var(--nos-hair) !important;
+  transition: box-shadow var(--nos-med) var(--nos-ease) !important;
+}
+
+[data-lw="shelf"] [data-lw="artwork"],
+.card-grid [data-lw="artwork"],
+.result-grid [data-lw="artwork"] {
+  box-shadow: 0 0 0 1px var(--nos-hair-2) !important;
+}
+
+[data-lw="shelf"] :hover > [data-lw="artwork"],
+.card-grid :hover > [data-lw="artwork"] {
+  box-shadow:
+    0 0 0 1px var(--nos-hair-3),
+    0 14px 28px -22px rgba(0, 0, 0, 0.95) !important;
+}
+
+[data-lw="track-table"] {
+  border-top: 1px solid var(--nos-hair) !important;
+  border-radius: 0 !important;
+  background: none !important;
+}
+
+[data-lw="track-row"] {
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--nos-hair) !important;
+  background: transparent !important;
+  color: var(--nos-ink) !important;
+  transition: background-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="track-row"]:hover {
+  background: rgba(244, 244, 244, 0.035) !important;
+}
+
+[data-lw="track-row"][data-active="true"] {
+  background: var(--nos-surface) !important;
+  box-shadow: inset 2px 0 0 0 var(--lw-accent) !important;
+}
+
+[data-lw="track-row"] .track-title,
+[data-lw="track-row"] .title {
+  font-family: var(--nos-sans) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.005em !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="track-row"] [data-lw="track-album"],
+[data-lw="track-row"] .track-album {
+  color: var(--nos-ink-3) !important;
+}
+
+/* The shared metadata block uppercases its text. Album names must not shout,
+   so the row puts them back into sentence case. */
+[data-lw="track-row"] [data-lw="track-album"],
+[data-lw="track-row"] .track-album,
+[data-lw="track-row"] .track-meta {
+  text-transform: none !important;
+  letter-spacing: 0.02em !important;
+  font-size: 10.5px !important;
+}
+
+/* Like buttons stay grey until they are on. */
+[data-lw="track-row"] button svg,
+[data-lw="queue-panel"] button svg {
+  color: var(--nos-ink-3) !important;
+}
+
+[data-lw="track-row"] button:hover svg,
+[data-lw="queue-panel"] button:hover svg {
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="track-row"] button[aria-pressed="true"] svg,
+[data-lw="player-bar"] button[aria-pressed="true"] svg {
+  color: var(--lw-accent) !important;
+}
+
+[data-lw="track-row"] .track-index,
+[data-lw="track-row"] .track-no {
+  font-family: var(--nos-mono) !important;
+  font-size: 11px !important;
+  color: var(--nos-ink-3) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+[data-lw="track-row"][data-active="true"] .track-index,
+[data-lw="track-row"][data-active="true"] .track-no {
+  color: var(--lw-accent) !important;
+}
+
+[data-lw="artist-popular-tracks"] {
+  border-top: 1px solid var(--nos-hair) !important;
+}
+
+/* Empty and loading states: a hairline box, mono copy, a ring mark. */
+[data-lw="track-table"] .empty,
+[data-lw="shelf"] .empty,
+[data-lw="home-page"] .empty,
+[data-lw="library-page"] .empty,
+.empty-state {
+  border: 1px dashed var(--nos-hair-2) !important;
+  border-radius: 2px !important;
+  background: rgba(244, 244, 244, 0.015) !important;
+  color: var(--nos-ink-2) !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+  padding: 26px !important;
+}
+
+/* ---------------------------------------------------------------------------
+   9. Library, playlists, search
+   ------------------------------------------------------------------------ */
+
+[data-lw="main-stage"] .library-page {
+  padding: var(--nos-stage-top) var(--nos-gutter) var(--nos-stage-bottom) !important;
+}
+
+.playlists-heading,
+[data-lw="main-stage"] .page-title {
+  font-family: var(--nos-display) !important;
+  font-weight: 500 !important;
+  font-size: clamp(30px, 3vw, 44px) !important;
+  line-height: 1.05 !important;
+  letter-spacing: -0.035em !important;
+  color: var(--nos-ink) !important;
+}
+
+.playlist-filters,
+[data-lw="main-stage"] .playlist-filters {
+  border-bottom: 1px solid var(--nos-hair) !important;
+  border-radius: 0 !important;
+  gap: 4px !important;
+}
+
+.playlist-filters button,
+[data-lw="main-stage"] .filter-chip {
+  border-radius: 2px !important;
+  border: 1px solid var(--nos-hair) !important;
+  background: transparent !important;
+  color: var(--nos-ink-2) !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  transition: color var(--nos-fast) var(--nos-ease),
+    background-color var(--nos-fast) var(--nos-ease),
+    border-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+.playlist-filters button:hover,
+[data-lw="main-stage"] .filter-chip:hover {
+  background: var(--nos-surface) !important;
+  color: var(--nos-ink) !important;
+}
+
+.playlist-filters button.active,
+.playlist-filters button[aria-selected="true"],
+[data-lw="main-stage"] .filter-chip.active {
+  background: var(--nos-ink) !important;
+  border-color: var(--nos-ink) !important;
+  color: var(--nos-void) !important;
+}
+
+.page-search input,
+.playlist-search input,
+[data-lw="main-stage"] .page-search input {
+  border-radius: 2px !important;
+  background: var(--nos-bg) !important;
+  border: 1px solid var(--nos-hair) !important;
+  color: var(--nos-ink) !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.05em !important;
+}
+
+.page-search input:focus,
+.playlist-search input:focus {
+  border-color: var(--nos-hair-3) !important;
+  outline: none !important;
+}
+
+[data-lw="main-stage"] .result-grid,
+[data-lw="main-stage"] .card-grid {
+  gap: 22px !important;
+}
+
+[data-lw="main-stage"] .recent-search-row {
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  background: rgba(244, 244, 244, 0.02) !important;
+  font-family: var(--nos-sans) !important;
+  font-size: 11.5px !important;
+  color: var(--nos-ink-2) !important;
+}
+
+[data-lw="main-stage"] .recent-search-remove {
+  border-radius: 2px !important;
+  color: var(--nos-ink-3) !important;
+}
+
+[data-lw="main-stage"] .recent-search-remove:hover {
+  color: var(--nos-ink) !important;
+  background: var(--nos-surface) !important;
+}
+
+[data-lw="main-stage"] .recent-search-row:hover {
+  background: rgba(244, 244, 244, 0.035) !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="main-stage"] .mood-tile,
+[data-lw="main-stage"] .top-card {
+  border-radius: 2px !important;
+  border: 1px solid var(--nos-hair) !important;
+  background-color: var(--nos-surface) !important;
+  box-shadow: none !important;
+}
+
+/* Mood tiles are photographic, so they keep their colour. A dark scrim and a
+   hairline fix the label instead — the same trick the pride themes use. */
+[data-lw="main-stage"] .mood-tile {
+  box-shadow: inset 0 0 0 1px rgba(5, 5, 5, 0.55) !important;
+}
+
+[data-lw="main-stage"] .mood-tile > *,
+[data-lw="main-stage"] .mood-tile span {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85) !important;
+}
+
+/* Shelf card titles: sentence-agnostic, lighter weight and no shouting caps
+   inside the monochrome layout. */
+[data-lw="shelf"] h3,
+[data-lw="shelf"] h4,
+[data-lw="shelf"] .card-title {
+  font-family: var(--nos-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.005em !important;
+  text-transform: none !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="main-stage"] .mood-tile:hover,
+[data-lw="main-stage"] .top-card:hover {
+  border-color: var(--nos-hair-3) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   10. Player bar
+   ------------------------------------------------------------------------ */
+
+[data-lw="player-bar"] {
+  position: relative !important;
+  background-color: var(--nos-bg) !important;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.055) 1px, transparent 1.15px),
+    linear-gradient(180deg, #111111 0%, #0b0b0b 70%, #080808 100%) !important;
+  background-size: 12px 12px, 100% 100% !important;
+  border-top: 1px solid var(--nos-hair-2) !important;
+  border-radius: 0 !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.9) !important;
+  padding: 0 18px !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+/* The dock wears a single hairline, not a glow. */
+[data-lw="player-bar"]::before {
+  content: "";
+  position: absolute;
+  inset: 0 40px auto 40px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--nos-hair-2) 18%,
+    var(--nos-hair-2) 82%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+[data-lw="player-bar"] .dock-backdrop {
+  display: none !important;
+  backdrop-filter: none !important;
+}
+
+[data-lw="player-bar"] :is(.dock-left, .dock-right) {
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-width: 0 !important;
+  align-self: stretch;
+}
+
+[data-lw="player-bar"] .dock-left {
+  flex: 1 1 220px !important;
+  max-width: 380px !important;
+  padding-right: 16px !important;
+  border-right: 1px solid var(--nos-hair) !important;
+}
+
+[data-lw="player-bar"] .dock-center {
+  display: flex !important;
+  flex: 2 1 420px !important;
+  flex-direction: column !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  min-width: 0 !important;
+  padding-block: 10px !important;
+}
+
+[data-lw="player-bar"] .dock-right {
+  flex: 0 0 auto !important;
+  justify-content: flex-end !important;
+  padding-left: 16px !important;
+  border-left: 1px solid var(--nos-hair) !important;
+}
+
+[data-lw="player-bar"] .dock-cover [data-lw="artwork"],
+[data-lw="player-bar"] .dock-idle-art {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 2px !important;
+  box-shadow: 0 0 0 1px var(--nos-hair-2) !important;
+}
+
+[data-lw="player-bar"] .dock-identity {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+  text-align: left !important;
+}
+
+[data-lw="player-bar"] .dock-title::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--lw-accent);
+  vertical-align: 2px;
+}
+
+[data-lw="player-bar"] .dock-title {
+  max-width: 100%;
+  overflow: hidden;
+  font-family: var(--nos-sans) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.005em !important;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="player-bar"] .dock-artist {
+  font-size: 9.5px !important;
+  letter-spacing: 0.16em !important;
+  color: var(--nos-ink-3) !important;
+}
+
+[data-lw="player-bar"] .dock-quality-badge {
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  color: var(--nos-ink-3) !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 8.5px !important;
+  letter-spacing: 0.14em !important;
+  background: transparent !important;
+}
+
+[data-lw="player-bar"] .dock-glyph,
+[data-lw="player-bar"] .dock-press {
+  display: inline-flex !important;
+  width: 32px !important;
+  height: 32px !important;
+  align-items: center;
+  justify-content: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: var(--nos-ink-2) !important;
+  transition: color var(--nos-fast) var(--nos-ease),
+    background-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="player-bar"] .dock-glyph:hover:not(:disabled) {
+  background: var(--nos-surface) !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="player-bar"] .dock-glyph[aria-pressed="true"] {
+  color: var(--lw-accent) !important;
+  background: transparent !important;
+}
+
+[data-lw="player-bar"] .dock-glyph:focus-visible,
+[data-lw="player-bar"] .dock-press:focus-visible {
+  outline: 1px solid var(--lw-focus-ring) !important;
+  outline-offset: 2px;
+}
+
+/* Play/pause: the one filled red disc on the screen. */
+[data-lw="player-bar"] .dock-play,
+[data-lw="player-bar"] button[aria-label^="Play"],
+[data-lw="player-bar"] button[aria-label^="Pause"] {
+  display: inline-flex !important;
+  width: 46px !important;
+  height: 46px !important;
+  align-items: center;
+  justify-content: center;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: var(--lw-accent) !important;
+  color: #050505 !important;
+  box-shadow: 0 0 0 1px rgba(229, 43, 53, 0.35) !important;
+  transition: background-color var(--nos-fast) var(--nos-ease),
+    color var(--nos-fast) var(--nos-ease),
+    box-shadow var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="player-bar"] :is(.dock-play, button[aria-label^="Play"], button[aria-label^="Pause"]):hover:not(:disabled) {
+  background: var(--nos-ink) !important;
+  color: #050505 !important;
+  box-shadow: 0 0 0 1px var(--nos-hair-3) !important;
+}
+
+[data-lw="player-bar"] :is(.dock-play, button[aria-label^="Play"], button[aria-label^="Pause"]):active:not(:disabled) {
+  background: var(--nos-ink-2) !important;
+}
+
+[data-lw="player-bar"] .dock-transport-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+}
+
+[data-lw="player-bar"] :is(.dock-progress, [data-lw="player-seekbar"]) {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+[data-lw="player-bar"] :is(.dock-progress, [data-lw="player-seekbar"]) .dock-slider {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+
+/* Times stay in monospace, not in the dot lattice: at 10 px the lattice eats
+   the colon and the small digits. The dot lattice belongs to the big numbers. */
+[data-lw="player-bar"] .dock-time,
+[data-lw="player-bar"] .dock-time-dur {
+  flex: 0 0 auto;
+  white-space: nowrap !important;
+  min-width: 38px;
+  font-family: var(--nos-mono) !important;
+  font-size: 10.5px !important;
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: 0.04em !important;
+  color: var(--nos-ink-2) !important;
+  -webkit-text-fill-color: var(--nos-ink-2) !important;
+  background-image: none !important;
+}
+
+[data-lw="player-bar"] .dock-time-dur {
+  text-align: right;
+}
+
+[data-lw="player-bar"] .dock-slider-track {
+  height: 4px !important;
+  border-radius: 0 !important;
+  background: var(--nos-raised) !important;
+  box-shadow: inset 0 0 0 1px rgba(244, 244, 244, 0.07) !important;
+  transition: height var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="player-bar"] .dock-slider:hover .dock-slider-track,
+[data-lw="player-bar"] .dock-slider.active .dock-slider-track {
+  height: 5px !important;
+}
+
+[data-lw="player-bar"] .dock-slider-fill {
+  border-radius: 0 !important;
+  background: var(--lw-accent) !important;
+  box-shadow: none !important;
+}
+
+[data-lw="player-bar"] .dock-slider-thumb {
+  width: 8px !important;
+  height: 8px !important;
+  border-radius: 1px !important;
+  background: var(--nos-ink) !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7) !important;
+  opacity: 1 !important;
+  transform: translateY(-0.5px);
+  transition: background-color var(--nos-fast) var(--nos-ease),
+    box-shadow var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="player-bar"] .dock-slider:hover .dock-slider-thumb {
+  background: var(--lw-accent) !important;
+  box-shadow: 0 0 0 3px rgba(229, 43, 53, 0.18) !important;
+}
+
+[data-lw="player-bar"] .dock-vol-slider {
+  width: 84px !important;
+}
+
+[data-lw="player-bar"] .dock-vol-slider .dock-slider-track {
+  height: 2px !important;
+}
+
+[data-lw="immersive-player-dock"] {
+  background-color: rgba(5, 5, 5, 0.9) !important;
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  backdrop-filter: none !important;
+  box-shadow: 0 24px 60px -34px rgba(0, 0, 0, 1) !important;
+}
+
+[data-lw="immersive-player-dock"] .immersive-glyph {
+  color: var(--nos-ink-2) !important;
+}
+
+[data-lw="immersive-player-dock"] .immersive-play {
+  background: var(--lw-accent) !important;
+  color: #050505 !important;
+  border-radius: 50% !important;
+}
+
+/* ---------------------------------------------------------------------------
+   11. Now Playing + lyrics
+   ------------------------------------------------------------------------ */
+
+[data-lw="now-playing"],
+[data-lw="ambient-stage"],
+[data-lw="glass-stage"] {
+  background-color: var(--nos-void) !important;
+  backdrop-filter: none !important;
+}
+
+[data-lw="now-playing"] {
+  background-image:
+    repeating-radial-gradient(
+      circle at 30% 44%,
+      transparent 0 58px,
+      rgba(244, 244, 244, 0.055) 58px 59px
+    ),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.05) 1px, transparent 1.15px),
+    radial-gradient(90% 70% at 22% 40%, rgba(244, 244, 244, 0.05), transparent 62%) !important;
+  background-size: auto, 13px 13px, 100% 100% !important;
+}
+
+[data-lw="ambient-stage"],
+[data-lw="glass-stage"] {
+  background: transparent !important;
+}
+
+[data-lw="now-playing"] [data-lw="artwork"],
+[data-lw="now-playing"] .now-cover {
+  border-radius: 3px !important;
+  box-shadow:
+    0 0 0 1px var(--nos-hair-2),
+    0 40px 80px -50px rgba(0, 0, 0, 1) !important;
+}
+
+[data-lw="now-playing"] .now-header {
+  border-bottom: 1px solid var(--nos-hair) !important;
+  padding-bottom: 10px !important;
+}
+
+[data-lw="now-playing"] .now-label {
+  color: var(--nos-ink-3) !important;
+  letter-spacing: 0.22em !important;
+}
+
+[data-lw="now-playing"] .now-meta {
+  border-top: 1px solid var(--nos-hair) !important;
+  padding-top: 14px !important;
+}
+
+[data-lw="now-playing"] .now-next {
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  background: rgba(244, 244, 244, 0.02) !important;
+}
+
+/* The lyric column gets the theme's own surface: dot grid, one ring field and
+   a hard left hairline. The artwork column keeps its colours next to it. */
+[data-lw="lyrics-view"] {
+  border-left: 1px solid var(--nos-hair) !important;
+  background-color: rgba(5, 5, 5, 0.88) !important;
+  background-image:
+    repeating-radial-gradient(
+      circle at 12% 30%,
+      transparent 0 52px,
+      rgba(244, 244, 244, 0.07) 52px 53px
+    ),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.055) 1px, transparent 1.15px) !important;
+  background-size: auto, 14px 14px !important;
+  padding-left: 34px !important;
+}
+
+/* Lyrics keep the app's own colours: it paints the karaoke fill, and a forced
+   `color` cancels the highlight. Only the type is themed here. */
+[data-lw="lyrics-line"] {
+  font-family: var(--nos-display) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.018em !important;
+  text-shadow: none !important;
+}
+
+[data-lw="lyrics-line"][data-active="true"] {
+  font-weight: 600 !important;
+}
+
+[data-lw="lyrics-line"] .lw-lyric-main,
+[data-lw="lyrics-line"][data-active="true"] .lw-lyric-main {
+  font-family: var(--nos-display) !important;
+  letter-spacing: -0.018em !important;
+  text-shadow: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   12. Mini player
+   ------------------------------------------------------------------------ */
+
+[data-lw="mini-player"] {
+  background-color: var(--nos-void) !important;
+  background-image:
+    repeating-radial-gradient(
+      circle at 88% -10%,
+      transparent 0 40px,
+      rgba(244, 244, 244, 0.06) 40px 41px
+    ),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.05) 1px, transparent 1.15px) !important;
+  background-size: auto, 12px 12px !important;
+  border: 1px solid var(--nos-hair-2) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+[data-lw="mini-player"] .mini-glyph {
+  color: var(--nos-ink-2) !important;
+  border-radius: 50% !important;
+}
+
+[data-lw="mini-player"] .mini-glyph:hover {
+  color: var(--nos-ink) !important;
+  background: var(--nos-surface) !important;
+}
+
+[data-lw="mini-player"] [data-lw="artwork"] {
+  border-radius: 2px !important;
+}
+
+[data-lw="mini-player-lyrics"] {
+  color: var(--nos-ink) !important;
+  font-family: var(--nos-sans) !important;
+  letter-spacing: -0.01em !important;
+}
+
+/* ---------------------------------------------------------------------------
+   13. Right panels: queue, EQ, output
+   ------------------------------------------------------------------------ */
+
+[data-lw="queue-panel"],
+[data-lw="equalizer-panel"],
+[data-lw="canvas-panel"] {
+  background-color: var(--nos-bg) !important;
+  background-image: radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.045) 1px, transparent 1.15px) !important;
+  background-size: 14px 14px !important;
+  border-left: 1px solid var(--nos-hair) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+[data-lw="queue-panel"] > header,
+[data-lw="equalizer-panel"] > header,
+[data-lw="canvas-panel"] > header {
+  border-bottom: 1px solid var(--nos-hair) !important;
+  padding-bottom: 10px !important;
+}
+
+[data-lw="queue-panel"] > header h2,
+[data-lw="equalizer-panel"] > header h2,
+[data-lw="canvas-panel"] > header h2 {
+  font-family: var(--nos-mono) !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.24em !important;
+  text-transform: uppercase !important;
+  color: var(--nos-ink-2) !important;
+}
+
+[data-lw="queue-panel"] .queue-row {
+  border-bottom: 1px solid var(--nos-hair) !important;
+  border-radius: 0 !important;
+}
+
+[data-lw="queue-panel"] .queue-row:hover {
+  background: rgba(244, 244, 244, 0.04) !important;
+}
+
+[data-lw="queue-panel"] .queue-row.active,
+[data-lw="queue-panel"] .queue-row[data-active="true"] {
+  background: var(--nos-surface) !important;
+  box-shadow: inset 2px 0 0 0 var(--lw-accent) !important;
+}
+
+[data-lw="queue-panel"] .queue-duration,
+[data-lw="queue-panel"] .queue-index {
+  font-family: var(--nos-mono) !important;
+  font-size: 10px !important;
+  color: var(--nos-ink-3) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+[data-lw="queue-panel"] .queue-grip,
+[data-lw="queue-panel"] .queue-remove {
+  color: var(--nos-ink-3) !important;
+  border-radius: 2px !important;
+}
+
+[data-lw="queue-panel"] .queue-grip:hover,
+[data-lw="queue-panel"] .queue-remove:hover {
+  color: var(--nos-ink) !important;
+  background: var(--nos-surface) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   14. Menus, palette, tooltips, toasts
+   ------------------------------------------------------------------------ */
+
+[data-lw="context-menu"],
+[data-lw="command-palette"] > *,
+.lw-popover,
+.shell-panel {
+  background-color: var(--nos-surface) !important;
+  border: 1px solid var(--nos-hair-2) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 26px 60px -32px rgba(0, 0, 0, 1) !important;
+  backdrop-filter: none !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="context-menu"] button,
+[data-lw="context-menu"] [role="menuitem"],
+[data-lw="command-palette"] button,
+.lw-popover button,
+.lw-popover [role="menuitem"] {
+  border-radius: 2px !important;
+  font-family: var(--nos-sans) !important;
+  font-size: 12px !important;
+  color: var(--nos-ink-2) !important;
+  transition: color var(--nos-fast) var(--nos-ease),
+    background-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="context-menu"] button:hover,
+[data-lw="context-menu"] [role="menuitem"]:hover,
+[data-lw="command-palette"] button:hover,
+.lw-popover button:hover {
+  background: rgba(244, 244, 244, 0.07) !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="context-menu"] hr,
+[data-lw="context-menu"] .menu-sep,
+[data-lw="command-palette"] hr {
+  border-color: var(--nos-hair) !important;
+}
+
+[data-lw="command-palette"] input {
+  border-radius: 2px !important;
+  background: var(--nos-bg) !important;
+  border: 1px solid var(--nos-hair) !important;
+  color: var(--nos-ink) !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 12px !important;
+  letter-spacing: 0.04em !important;
+}
+
+.lw-tooltip {
+  background: var(--nos-ink) !important;
+  color: var(--nos-void) !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+  box-shadow: none !important;
+}
+
+[data-lw="infobar-host"] > * {
+  background: var(--nos-surface) !important;
+  border: 1px solid var(--nos-hair-2) !important;
+  border-radius: 2px !important;
+  box-shadow: 0 22px 50px -30px rgba(0, 0, 0, 1) !important;
+  color: var(--nos-ink) !important;
+  font-family: var(--nos-sans) !important;
+  backdrop-filter: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   15. Settings
+   ------------------------------------------------------------------------ */
+
+[data-lw="settings-page"] {
+  padding: var(--nos-stage-top) var(--nos-gutter) var(--nos-stage-bottom) !important;
+  background: transparent !important;
+}
+
+[data-lw="settings-page"] .settings-tile,
+[data-lw="settings-page"] section,
+[data-lw="settings-page"] .shell-panel {
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  background-color: rgba(244, 244, 244, 0.018) !important;
+  box-shadow: none !important;
+}
+
+[data-lw="settings-page"] .settings-tile:hover {
+  border-color: var(--nos-hair-2) !important;
+  background-color: rgba(244, 244, 244, 0.035) !important;
+}
+
+[data-lw="settings-page"] .settings-tile.active,
+[data-lw="settings-page"] .settings-tile[data-active="true"] {
+  border-color: var(--nos-hair-2) !important;
+  box-shadow: inset 2px 0 0 0 var(--lw-accent) !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="settings-page"] .settings-tile-bar {
+  background: var(--lw-accent) !important;
+  border-radius: 0 !important;
+}
+
+[data-lw="settings-page"] .lw-settings-group-head {
+  font-family: var(--nos-mono) !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.22em !important;
+  text-transform: uppercase !important;
+  color: var(--nos-ink-3) !important;
+  border-bottom: 1px solid var(--nos-hair) !important;
+}
+
+[data-lw="settings-page"] h1,
+[data-lw="settings-page"] h2 {
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="settings-page"] p,
+[data-lw="settings-page"] small,
+[data-lw="settings-page"] .description {
+  color: var(--nos-ink-2) !important;
+  font-family: var(--nos-sans) !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-size: 12px !important;
+}
+
+[data-lw="settings-page"] .lw-text-field,
+[data-lw="settings-page"] input,
+[data-lw="settings-page"] select {
+  border-radius: 2px !important;
+  background: var(--nos-bg) !important;
+  border: 1px solid var(--nos-hair) !important;
+  color: var(--nos-ink) !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 11px !important;
+}
+
+[data-lw="settings-page"] .lw-text-field:focus,
+[data-lw="settings-page"] input:focus,
+[data-lw="settings-page"] select:focus {
+  border-color: var(--nos-hair-3) !important;
+  outline: none !important;
+}
+
+/* Switches: a hairline pill that fills ink when on, with a red dot in transit. */
+[data-lw="settings-page"] .lw-press {
+  border-radius: 2px !important;
+  color: var(--nos-ink-2) !important;
+}
+
+[data-lw="settings-page"] .lw-press:hover {
+  background: var(--nos-surface) !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="settings-page"] [role="switch"][aria-checked="true"] {
+  background: var(--nos-ink) !important;
+  border-color: var(--nos-ink) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   16. Statistics
+   ------------------------------------------------------------------------ */
+
+[data-lw="stats-page"] {
+  padding: var(--nos-stage-top) var(--nos-gutter) var(--nos-stage-bottom) !important;
+  background: transparent !important;
+}
+
+/* The app paints an accent halo behind this page. In a monochrome system the
+   red has one job (the data), so the halo goes. */
+[data-lw="stats-page"]::before,
+[data-lw="stats-page"]::after,
+[data-lw="main-stage"]::before,
+[data-lw="main-stage"]::after {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-card"] {
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  background-color: rgba(244, 244, 244, 0.018) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+/* The app paints an accent wash into each tile. In a monochrome system that
+   would turn eight cards red, so the wash goes and the accent stays in the
+   numbers, the bars and one icon chip. */
+[data-lw="stats-page"] [data-lw="stats-tile"] {
+  background-image: none !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-card"] > * {
+  background-image: none !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-tile"] {
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  background-color: rgba(244, 244, 244, 0.012) !important;
+  box-shadow: none !important;
+}
+
+[data-lw="stats-page"] button {
+  border-radius: 2px !important;
+  font-family: var(--nos-mono) !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-tile"]:hover {
+  border-color: var(--nos-hair-2) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-tile-value"] {
+  font-size: clamp(26px, 2.6vw, 38px) !important;
+  line-height: 1.1 !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-rank"] {
+  border-bottom: 1px solid var(--nos-hair) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-rank"]:hover {
+  background: rgba(244, 244, 244, 0.03) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-rank-bar"] {
+  border-radius: 0 !important;
+  background: var(--nos-raised) !important;
+  overflow: hidden;
+}
+
+[data-lw="stats-page"] [data-lw="stats-rank-bar"] > *,
+[data-lw="stats-page"] [data-lw="stats-rank-bar"] .fill {
+  background: var(--lw-accent) !important;
+  border-radius: 0 !important;
+  opacity: 0.85;
+}
+
+[data-lw="stats-page"] [data-lw="stats-rank"][data-rank="1"] [data-lw="stats-rank-bar"] > * {
+  opacity: 1;
+}
+
+[data-lw="stats-page"] [data-lw="stats-bar"] {
+  border-radius: 0 !important;
+  background: var(--nos-raised) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-bar"].today,
+[data-lw="stats-page"] [data-lw="stats-bar"].selected {
+  background: var(--lw-accent) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-bar"].empty {
+  background: var(--nos-surface) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-heat-cell"],
+[data-lw="stats-page"] [data-lw="stats-cal-cell"] {
+  border-radius: 1px !important;
+  box-shadow: inset 0 0 0 1px rgba(5, 5, 5, 0.6) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-heat-cell"][data-level="0"],
+[data-lw="stats-page"] [data-lw="stats-cal-cell"][data-level="0"] {
+  background: #151515 !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-heat-cell"][data-level="1"],
+[data-lw="stats-page"] [data-lw="stats-cal-cell"][data-level="1"] {
+  background: #3a2123 !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-heat-cell"][data-level="2"],
+[data-lw="stats-page"] [data-lw="stats-cal-cell"][data-level="2"] {
+  background: #6a2429 !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-heat-cell"][data-level="3"],
+[data-lw="stats-page"] [data-lw="stats-cal-cell"][data-level="3"] {
+  background: #a82831 !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-heat-cell"][data-level="4"],
+[data-lw="stats-page"] [data-lw="stats-cal-cell"][data-level="4"] {
+  background: var(--lw-accent) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-persona"] {
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  background: none !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-persona"][data-lead="true"] {
+  border-color: var(--nos-hair-3) !important;
+  background: rgba(244, 244, 244, 0.03) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-persona-meter"] {
+  border-radius: 0 !important;
+  background: var(--nos-raised) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-genre"] {
+  border-bottom: 1px solid var(--nos-hair) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-genre-bar"] {
+  border-radius: 0 !important;
+  background: var(--nos-raised) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-genre-bar"] > *,
+[data-lw="stats-page"] [data-lw="stats-genre-bar"] .fill {
+  background: var(--nos-ink) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-genre"][data-rank="1"] [data-lw="stats-genre-bar"] > * {
+  background: var(--lw-accent) !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-genre-bar"].other {
+  opacity: 0.4;
+}
+
+[data-lw="stats-page"] [data-lw="stats-genre-hero"] {
+  background: none !important;
+  border-bottom: 1px solid var(--nos-hair) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   17. Plugin store
+   ------------------------------------------------------------------------ */
+
+[data-lw="plugin-store-header"] {
+  border-bottom: 1px solid var(--nos-hair) !important;
+  padding-bottom: 14px !important;
+}
+
+[data-lw="plugin-store-card"] {
+  border: 1px solid var(--nos-hair) !important;
+  border-radius: 2px !important;
+  background-color: rgba(244, 244, 244, 0.018) !important;
+  box-shadow: none !important;
+  transition: border-color var(--nos-fast) var(--nos-ease),
+    background-color var(--nos-fast) var(--nos-ease) !important;
+}
+
+[data-lw="plugin-store-card"]:hover {
+  border-color: var(--nos-hair-3) !important;
+  background-color: rgba(244, 244, 244, 0.04) !important;
+}
+
+[data-lw="plugin-store-card"] h3,
+[data-lw="plugin-detail-view"] h2 {
+  font-family: var(--nos-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: var(--nos-ink) !important;
+}
+
+[data-lw="plugin-detail-view"] {
+  background: transparent !important;
+}
+
+/* ---------------------------------------------------------------------------
+   18. Scrollbars
+   ------------------------------------------------------------------------ */
+
+html {
+  scrollbar-color: var(--lw-scrollbar-thumb) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--nos-raised);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--nos-ink-3);
+  background-clip: padding-box;
+}
+
+.lw-scroll .lw-overlay-thumb,
+.rail-scroll .lw-overlay-thumb {
+  background: var(--nos-raised) !important;
+  border-radius: 999px !important;
+}
+
+.lw-scroll:hover .lw-overlay-thumb,
+.rail-scroll:hover .lw-overlay-thumb,
+.lw-overlay-thumb:hover {
+  background: var(--nos-ink-3) !important;
+}
+
+/* ---------------------------------------------------------------------------
+   19. Performance Mode and reduced motion
+   ------------------------------------------------------------------------ */
+
+:root[data-performance="true"] [data-lw="app-shell"] {
+  background-image:
+    radial-gradient(circle at 1px 1px, var(--nos-dot) 1px, transparent 1.15px),
+    linear-gradient(180deg, #070707 0%, #050505 100%) !important;
+  background-size: 22px 22px, 100% 100% !important;
+}
+
+:root[data-performance="true"] [data-lw="now-playing"],
+:root[data-performance="true"] [data-lw="hero-header"],
+:root[data-performance="true"] [data-lw="title-bar"],
+:root[data-performance="true"] [data-lw="sidebar"],
+:root[data-performance="true"] [data-lw="mini-player"] {
+  background-image: none !important;
+}
+
+:root[data-performance="true"] [data-lw="player-bar"] {
+  background-image: none !important;
+  background-color: var(--nos-bg) !important;
+}
+
+:root[data-performance="true"] * {
+  backdrop-filter: none !important;
+  transition-duration: 0s !important;
+  animation-duration: 0s !important;
+}
+
+:root[data-performance="true"] [data-lw="artwork"],
+:root[data-performance="true"] [data-lw="shelf"] :hover > [data-lw="artwork"] {
+  box-shadow: 0 0 0 1px var(--nos-hair) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   20. Narrow windows — protect the transport, never hide a control
+   ------------------------------------------------------------------------ */
+
+@media (max-width: 1100px) {
+  :root {
+    --lw-context-panel-w: 300px;
+    --nos-gutter: 20px;
+  }
+
+  [data-lw="player-bar"] .dock-left {
+    flex: 0 1 auto !important;
+    max-width: 220px !important;
+  }
+
+  [data-lw="player-bar"] .dock-vol-slider {
+    width: 60px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  [data-lw="player-bar"] .dock-quality-badge {
+    display: none !important;
+  }
+
+  [data-lw="player-bar"] .dock-left {
+    border-right: 0 !important;
+    padding-right: 8px !important;
+  }
+
+  [data-lw="player-bar"] .dock-artist {
+    display: none !important;
+  }
+
+  [data-lw="hero-header"] {
+    padding: 20px !important;
+  }
+
+  [data-lw="hero-header"] h1 {
+    font-size: clamp(24px, 4.4vw, 34px) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  [data-lw="player-bar"] .dock-vol-slider {
+    display: none !important;
+  }
+
+  [data-lw="player-bar"] .dock-right {
+    padding-left: 8px !important;
+    border-left: 0 !important;
+  }
+
+  [data-lw="now-playing"] {
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.05) 1px, transparent 1.15px) !important;
+    background-size: 13px 13px !important;
+  }
+}
+
+/* ============================================================================
+   21. SYSTEM PASS — the loud layer
+   ----------------------------------------------------------------------------
+   Everything above sets the material. This block is the identity: oversized
+   display type, a console dock, a rail with a solid red marker, column guides
+   across the stage and a fixed HUD. It sits last on purpose, so it wins ties.
+   ========================================================================== */
+
+:root {
+  --lw-dock-h: 84px;
+  --lw-titlebar-h: 54px;
+  --lw-track-row-h: 58px;
+  --lw-track-art: 52px;
+  --lw-rail-collapsed: 78px;
+  --nos-gutter: clamp(26px, 3vw, 56px);
+  --nos-stage-top: clamp(26px, 3vw, 46px);
+  --nos-display: "Space Grotesk", "Archivo", "Inter", "Segoe UI Variable Display",
+    "Helvetica Neue", system-ui, sans-serif;
+}
+
+/* --- Full-window grid and HUD ------------------------------------------- */
+
+/* Column guides, 96 px apart, over the whole stage. They are the reason the
+   layout reads as a system and not as a dark page. */
+[data-lw="main-stage"] {
+  background-image:
+    linear-gradient(90deg, rgba(244, 244, 244, 0.035) 0 1px, transparent 1px),
+    linear-gradient(90deg, rgba(244, 244, 244, 0.02) 0 1px, transparent 1px) !important;
+  background-size: 96px 100%, 24px 100% !important;
+  background-position: 0 0, 0 0 !important;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  pointer-events: none;
+  background-image:
+    linear-gradient(180deg, rgba(5, 5, 5, 0.55) 0, transparent 120px);
+}
+
+
+
+/* --- Display type: loud, tight, uppercase ------------------------------- */
+
+[data-lw="home-page"] h1,
+[data-lw="settings-page"] h1,
+[data-lw="stats-page"] h1,
+[data-lw="plugin-store-header"] > h1,
+[data-lw="main-stage"] .playlists-heading,
+[data-lw="main-stage"] .library-page h1,
+[data-lw="main-stage"] > div > h1 {
+  font-family: var(--nos-display) !important;
+  font-size: clamp(38px, 4.4vw, 68px) !important;
+  font-weight: 700 !important;
+  line-height: 0.94 !important;
+  letter-spacing: -0.045em !important;
+  text-transform: uppercase !important;
+  color: var(--nos-ink) !important;
+}
+
+/* Home greeting: Nothing OS dot-matrix display face. */
+[data-lw="home-page"] h1 {
+  font-family: var(--nos-dot-font) !important;
+  font-size: clamp(32px, 3.9vw, 58px) !important;
+  font-weight: 700 !important;
+  line-height: 1.04 !important;
+  letter-spacing: 0.02em !important;
+  font-variation-settings: "ROND" 100;
+}
+
+/* Keep the hero card title in the geometric display face, not dot-matrix. */
+[data-lw="home-page"] [data-lw="hero-header"] h1 {
+  font-family: var(--nos-display) !important;
+  font-size: clamp(30px, 3.4vw, 54px) !important;
+  font-weight: 700 !important;
+  line-height: 0.94 !important;
+  letter-spacing: -0.04em !important;
+  font-variation-settings: normal;
+}
+
+/* Fallback dot-matrix fill when the Doto webfont cannot load (offline / CSP). */
+:root[data-nos-dot-fallback="true"]:not([data-performance="true"])
+  [data-lw="home-page"] h1 {
+  letter-spacing: -0.02em !important;
+  background-image: radial-gradient(
+    circle at center,
+    rgba(244, 244, 244, 0.98) 1.55px,
+    transparent 1.68px
+  ) !important;
+  background-size: 4.5px 4.5px !important;
+  background-position: 0 0 !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+:root[data-nos-dot-fallback="true"]:not([data-performance="true"])
+  [data-lw="home-page"] [data-lw="hero-header"] h1 {
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  -webkit-text-fill-color: var(--nos-ink) !important;
+  color: var(--nos-ink) !important;
+}
+
+/* The heading rule: one long hairline under the display title. */
+[data-lw="home-page"] > header:not([data-lw="hero-header"]),
+[data-lw="stats-page"] > header,
+[data-lw="settings-page"] > header {
+  border-bottom: 1px solid var(--nos-hair-2) !important;
+  padding-bottom: 18px !important;
+  margin-bottom: 26px !important;
+}
+
+/* Section headings get a longer mark: 10 px square, rule, tracking. */
+[data-lw="shelf"] > header,
+[data-lw="shelf"] > .shelf-head {
+  background-color: transparent !important;
+  border-bottom: 1px solid var(--nos-hair-2) !important;
+  padding: 10px 0 10px !important;
+}
+
+[data-lw="shelf"] h2,
+[data-lw="shelf"] h3,
+[data-lw="home-page"] h2 {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.26em !important;
+}
+
+[data-lw="shelf"] h2::before,
+[data-lw="home-page"] h2::before {
+  width: 10px !important;
+  height: 10px !important;
+  margin-right: 12px !important;
+  vertical-align: -1px !important;
+  background: var(--lw-accent) !important;
+}
+
+/* --- Hero: a banner with a ghost numeral -------------------------------- */
+
+[data-lw="hero-header"] {
+  box-shadow: inset 4px 0 0 0 var(--lw-accent) !important;
+  border-left: 3px solid var(--lw-accent) !important;
+  border-top: 2px solid var(--lw-accent) !important;
+  border-top: 1px solid var(--nos-hair-2) !important;
+  border-right: 1px solid var(--nos-hair) !important;
+  border-bottom: 1px solid var(--nos-hair) !important;
+  border-radius: 0 !important;
+  padding: clamp(26px, 3vw, 52px) !important;
+  background-image:
+    repeating-radial-gradient(
+      circle at 90% 50%,
+      transparent 0 26px,
+      rgba(244, 244, 244, 0.2) 26px 27px,
+      transparent 27px 29px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(244, 244, 244, 0.05) 0 1px,
+      transparent 1px 48px
+    ),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.06) 1px, transparent 1.15px),
+    linear-gradient(100deg, rgba(244, 244, 244, 0.05) 0%, transparent 52%) !important;
+  background-size: auto, auto, 12px 12px, 100% 100% !important;
+}
+
+[data-lw="hero-header"] h1,
+[data-lw="hero-header"] h2 {
+  font-size: clamp(30px, 3.4vw, 54px) !important;
+  font-weight: 700 !important;
+  line-height: 0.96 !important;
+  letter-spacing: -0.04em !important;
+  text-transform: uppercase !important;
+}
+
+/* --- Cards and rows: harder edges, red reveal on hover ------------------ */
+
+[data-lw="artwork"],
+[data-lw="shelf"] [data-lw="artwork"],
+[data-lw="hero-header"] [data-lw="artwork"] {
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px var(--nos-hair-2) !important;
+}
+
+[data-lw="shelf"] :hover > [data-lw="artwork"],
+.card-grid :hover > [data-lw="artwork"] {
+  box-shadow:
+    0 0 0 1px var(--lw-accent),
+    0 18px 40px -26px rgba(0, 0, 0, 1) !important;
+}
+
+/* The card title sits on a solid plate so covers never bleed into the text. */
+[data-lw="shelf"] a > span,
+[data-lw="shelf"] a > div > span {
+  letter-spacing: -0.005em !important;
+}
+
+[data-lw="track-row"] {
+  border-bottom: 1px solid rgba(244, 244, 244, 0.06) !important;
+}
+
+[data-lw="track-row"]:hover {
+  background: rgba(244, 244, 244, 0.05) !important;
+  box-shadow: inset 2px 0 0 0 var(--lw-accent) !important;
+}
+
+[data-lw="track-row"][data-active="true"] {
+  background: rgba(244, 244, 244, 0.07) !important;
+  box-shadow: inset 3px 0 0 0 var(--lw-accent) !important;
+}
+
+/* --- Rail: red marker, oversized glyphs --------------------------------- */
+
+[data-lw="sidebar"] {
+  border-right: 1px solid var(--nos-hair-2) !important;
+  background-image:
+    linear-gradient(90deg, rgba(244, 244, 244, 0.03) 0 1px, transparent 1px),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.05) 1px, transparent 1.15px) !important;
+  background-size: 26px 100%, 14px 14px !important;
+}
+
+[data-lw="sidebar-item"],
+[data-lw="sidebar"] .rail-item {
+  margin: 2px 6px !important;
+  min-height: 44px !important;
+  border-radius: 0 !important;
+  justify-content: center !important;
+}
+
+[data-lw="sidebar-item"] svg,
+[data-lw="sidebar"] .rail-item svg {
+  width: 21px !important;
+  height: 21px !important;
+  stroke-width: 1.4 !important;
+}
+
+[data-lw="sidebar-item"][data-active="true"],
+[data-lw="sidebar"] .rail-item[data-active="true"] {
+  background: rgba(244, 244, 244, 0.06) !important;
+  box-shadow: inset 3px 0 0 0 var(--lw-accent) !important;
+}
+
+[data-lw="sidebar-item"][data-active="true"]::before,
+[data-lw="sidebar"] .rail-item[data-active="true"]::before {
+  display: none !important;
+}
+
+/* --- Dock: a console, not a strip --------------------------------------- */
+
+[data-lw="player-bar"] {
+  padding: 0 24px !important;
+  gap: 18px !important;
+  border-top: 1px solid rgba(244, 244, 244, 0.18) !important;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(244, 244, 244, 0.04) 0 1px, transparent 1px 48px),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.06) 1px, transparent 1.15px),
+    linear-gradient(180deg, #565656, #343434) !important;
+  background-color: #343434 !important;
+  background-size: auto, 12px 12px, 100% 100% !important;
+  box-shadow: 0 -1px 0 rgba(229, 43, 53, 0.35) !important;
+}
+
+[data-lw="player-bar"] .dock-cover [data-lw="artwork"],
+[data-lw="player-bar"] .dock-idle-art {
+  width: 46px !important;
+  height: 46px !important;
+  border-radius: 0 !important;
+  box-shadow: 0 0 0 1px var(--nos-hair-3) !important;
+}
+
+[data-lw="player-bar"] .dock-title {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.015em !important;
+  text-transform: uppercase !important;
+}
+
+[data-lw="player-bar"] .dock-artist {
+  font-size: 9px !important;
+  letter-spacing: 0.24em !important;
+  color: var(--nos-ink-2) !important;
+}
+
+[data-lw="player-bar"] .dock-play,
+[data-lw="player-bar"] button[aria-label^="Play"],
+[data-lw="player-bar"] button[aria-label^="Pause"] {
+  width: 44px !important;
+  height: 44px !important;
+  box-shadow: 0 0 0 4px rgba(229, 43, 53, 0.14) !important;
+}
+
+[data-lw="player-bar"] .dock-play svg,
+[data-lw="player-bar"] button[aria-label^="Play"] svg,
+[data-lw="player-bar"] button[aria-label^="Pause"] svg {
+  width: 20px !important;
+  height: 20px !important;
+}
+
+[data-lw="player-bar"] .dock-glyph {
+  width: 32px !important;
+  height: 32px !important;
+}
+
+[data-lw="player-bar"] .dock-glyph svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Times become the signature dot readout of the dock. */
+[data-lw="player-bar"] .dock-time,
+[data-lw="player-bar"] .dock-time-dur {
+  font-size: 13px !important;
+  min-width: 44px !important;
+  letter-spacing: 0.02em !important;
+  background-image: radial-gradient(
+    circle at center,
+    rgba(244, 244, 244, 0.96) 1.05px,
+    transparent 1.15px
+  ) !important;
+  background-size: 2.6px 2.6px !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+[data-lw="player-bar"] .dock-slider-track {
+  height: 6px !important;
+  background: #4a4a4a !important;
+  box-shadow: none !important;
+}
+
+[data-lw="player-bar"] .dock-slider:hover .dock-slider-track {
+  height: 8px !important;
+}
+
+[data-lw="player-bar"] .dock-slider-thumb {
+  width: 12px !important;
+  height: 12px !important;
+  border-radius: 0 !important;
+  background: var(--nos-ink) !important;
+}
+
+[data-lw="player-bar"] .dock-slider:hover .dock-slider-thumb {
+  background: var(--lw-accent) !important;
+  box-shadow: 0 0 0 4px rgba(229, 43, 53, 0.16) !important;
+}
+
+/* --- Statistics: giant dot numerals ------------------------------------- */
+
+[data-lw="stats-page"] [data-lw="stats-tile-value"] {
+  font-size: clamp(30px, 2.8vw, 44px) !important;
+  line-height: 1.05 !important;
+  letter-spacing: 0.03em !important;
+  font-weight: 500 !important;
+  background-image: radial-gradient(
+    circle at center,
+    rgba(244, 244, 244, 0.98) 1.55px,
+    transparent 1.68px
+  ) !important;
+  background-size: 5px 5px !important;
+  background-position: 0 0 !important;
+}
+
+[data-lw="stats-page"] [data-lw="stats-tile"] {
+  border-left: 1px solid var(--nos-hair-2) !important;
+}
+
+/* --- Now Playing: column labels ----------------------------------------- */
+
+[data-lw="now-playing"] {
+  background-image:
+    repeating-radial-gradient(
+      circle at 34% 50%,
+      transparent 0 54px,
+      rgba(244, 244, 244, 0.11) 54px 55px
+    ),
+    linear-gradient(90deg, rgba(244, 244, 244, 0.03) 0 1px, transparent 1px),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.055) 1px, transparent 1.15px) !important;
+  background-size: auto, 96px 100%, 14px 14px !important;
+}
+
+[data-lw="lyrics-view"] {
+  padding-left: 48px !important;
+  background-image:
+    repeating-radial-gradient(
+      circle at 8% 26%,
+      transparent 0 44px,
+      rgba(244, 244, 244, 0.1) 44px 45px
+    ),
+    radial-gradient(circle at 1px 1px, rgba(244, 244, 244, 0.06) 1px, transparent 1.15px) !important;
+  background-size: auto, 14px 14px !important;
+}
+
+[data-lw="lyrics-line"] {
+  font-size: 1.06em !important;
+  line-height: 1.42 !important;
+}
+
+/* --- Panels and menus: black plates with a hard rim --------------------- */
+
+[data-lw="queue-panel"],
+[data-lw="equalizer-panel"],
+[data-lw="canvas-panel"] {
+  border-left: 1px solid var(--nos-hair-3) !important;
+}
+
+[data-lw="context-menu"],
+.lw-popover {
+  border: 1px solid var(--nos-hair-3) !important;
+  border-radius: 0 !important;
+}
+
+[data-lw="settings-page"] .settings-tile,
+[data-lw="settings-page"] section,
+[data-lw="settings-page"] .shell-panel {
+  border-radius: 0 !important;
+  border: 1px solid var(--nos-hair-2) !important;
+}
+
+/* --- Guard: keep the loud layers off in Performance Mode ---------------- */
+
+:root[data-performance="true"] [data-lw="main-stage"],
+:root[data-performance="true"] [data-lw="hero-header"],
+:root[data-performance="true"] [data-lw="now-playing"],
+:root[data-performance="true"] [data-lw="lyrics-view"],
+:root[data-performance="true"] [data-lw="player-bar"],
+:root[data-performance="true"] [data-lw="sidebar"] {
+  background-image: none !important;
+  background-color: var(--nos-bg) !important;
+}
+
+:root[data-performance="true"] body::before {
+  display: none !important;
+}
+
+/* --- Guard: the HUD and the guides must not fight the narrow window ------ */
+
+@media (max-width: 1100px) {
+  body::after {
+    display: none !important;
+  }
+
+  [data-lw="hero-header"] {
+    border-left-width: 2px !important;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --lw-dock-h: 88px;
+  }
+
+  [data-lw="main-stage"] {
+    background-size: 64px 100%, 24px 100% !important;
+  }
+
+  [data-lw="player-bar"] .dock-time,
+  [data-lw="player-bar"] .dock-time-dur {
+    font-size: 14px !important;
+    min-width: 48px !important;
+  }
+
+  [data-lw="player-bar"] .dock-cover [data-lw="artwork"],
+  [data-lw="player-bar"] .dock-idle-art {
+    width: 48px !important;
+    height: 48px !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   22. Smooth card hover: play badge, bottom scrim and playlist cards
+   ------------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-performance="true"]) :is([data-lw="home-page"], [data-lw="shelf"], [data-lw="main-stage"] .card-grid, [data-lw="main-stage"] .result-grid) .group .absolute.inset-0:is([class*="from-transparent"], [class*="bg-black"]) {
+    transition: opacity 320ms var(--nos-ease) !important;
+  }
+
+  :root:not([data-performance="true"]) :is([data-lw="home-page"], [data-lw="shelf"], [data-lw="main-stage"] .card-grid, [data-lw="main-stage"] .result-grid) .group .absolute.inset-0.opacity-0 > * {
+    transform: translateY(6px) scale(0.82);
+    transition: transform 360ms var(--nos-ease) !important;
+  }
+
+  :root:not([data-performance="true"]) :is([data-lw="home-page"], [data-lw="shelf"], [data-lw="main-stage"] .card-grid, [data-lw="main-stage"] .result-grid) .group:is(:hover, :focus-visible, :focus-within) .absolute.inset-0.opacity-0 > * {
+    transform: translateY(0) scale(1);
+  }
+
+  :root:not([data-performance="true"]) [data-lw="main-stage"] .playlist-card {
+    transition: transform 240ms var(--nos-ease), background-color 240ms var(--nos-ease) !important;
+  }
+
+  :root:not([data-performance="true"]) [data-lw="main-stage"] .playlist-card .playlist-cover :is(img, canvas) {
+    transition: transform 280ms var(--nos-ease) !important;
+  }
+
+  @media (hover: hover) {
+    :root:not([data-performance="true"]) [data-lw="main-stage"] .playlist-card:hover,
+    :root:not([data-performance="true"]) [data-lw="main-stage"] .playlist-card:focus-visible {
+      transform: translateY(-3px);
+    }
+
+    :root:not([data-performance="true"]) [data-lw="main-stage"] .playlist-card:hover .playlist-cover :is(img, canvas),
+    :root:not([data-performance="true"]) [data-lw="main-stage"] .playlist-card:focus-visible .playlist-cover :is(img, canvas) {
+      transform: scale(1.04);
+    }
+  }
+}
